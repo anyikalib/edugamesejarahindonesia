@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EduGame: Sejarah Indonesia</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding:20px; max-width:720px; margin:auto; }
+    h1 { text-align:center; }
+    .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:20px; }
+    .card {
+      background:#f2f2f2; border-radius:8px; padding:20px; text-align:center;
+      cursor:pointer; user-select:none; font-size:16px;
+    }
+    .card.flipped { background:#4CAF50; color:#fff; }
+    .hidden { visibility:hidden; }
+    #status { margin-top:16px; text-align:center; }
+    button { margin-top:12px; padding:8px 12px; }
+  </style>
+</head>
+<body>
+  <h1>EduGame: Sejarah Indonesia</h1>
+  <p>Cocokkan peristiwa sejarah dengan tahunnya. Klik dua kartu yang sama!</p>
+
+  <div id="board" class="grid"></div>
+
+  <div id="status">
+    <div>Skor: <span id="score">0</span></div>
+    <button id="reset">Mulai Ulang</button>
+  </div>
+
+<script>
+(function(){
+  // Pasangan peristiwa & tahun
+  const items = [
+    'Proklamasi Kemerdekaan 1945','1945',
+    'Sumpah Pemuda 1928','1928',
+    'Pertempuran Surabaya 1945','1945',
+    'Perjanjian Linggarjati 1947','1947',
+    'G30S/PKI 1965','1965',
+    'Reformasi 1998','1998',
+    'Pancasila 1945','1945',
+    'Konferensi Meja Bundar 1949','1949'
+  ];
+
+  let cards = shuffle([...items]);
+  const board = document.getElementById('board');
+  const scoreEl = document.getElementById('score');
+  const resetBtn = document.getElementById('reset');
+  let first=null, second=null, lock=false, score=0;
+
+  function render(){
+    board.innerHTML='';
+    cards.forEach((val, i) => {
+      const div = document.createElement('div');
+      div.className='card';
+      div.dataset.val = val;
+      div.dataset.index = i;
+      div.innerHTML = '<span class="label">'+val+'</span>';
+      div.querySelector('.label').style.visibility='hidden';
+      div.addEventListener('click', onClick);
+      board.appendChild(div);
+    });
+  }
+
+  function onClick(e){
+    if(lock) return;
+    const el = e.currentTarget;
+    if(el.classList.contains('matched') || el === first) return;
+
+    showCard(el);
+
+    if(!first) {
+      first = el;
+    } else {
+      second = el;
+      lock = true;
+      if(first.dataset.val === second.dataset.val) {
+        // match
+        first.classList.add('matched');
+        second.classList.add('matched');
+        score += 10;
+        clearSelection();
+        checkWin();
+      } else {
+        setTimeout(()=> {
+          hideCard(first);
+          hideCard(second);
+          clearSelection();
+        }, 700);
+      }
+      scoreEl.textContent = score;
+    }
+  }
+
+  function showCard(el){
+    el.classList.add('flipped');
+    el.querySelector('.label').style.visibility='visible';
+  }
+  function hideCard(el){
+    el.classList.remove('flipped');
+    el.querySelector('.label').style.visibility='hidden';
+  }
+  function clearSelection(){
+    first = null; second = null; lock = false;
+  }
+
+  function checkWin(){
+    const matched = document.querySelectorAll('.matched').length;
+    if(matched === cards.length) {
+      setTimeout(()=> alert('Selamat! Semua peristiwa cocok. Skor: '+score), 200);
+    }
+  }
+
+  resetBtn.addEventListener('click', ()=> {
+    score = 0; scoreEl.textContent = score;
+    cards = shuffle([...items]);
+    render();
+  });
+
+  render();
+
+  // util
+  function shuffle(a){
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+})();
+</script>
+</body>
+</html>
